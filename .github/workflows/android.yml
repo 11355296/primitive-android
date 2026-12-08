@@ -1,0 +1,53 @@
+# 在 GitHub 的云端 Linux（x86_64）上把游戏编译成 Android APK。
+#
+# 为什么需要这个：Google 的 Android NDK 和 SDK build-tools（aapt2）
+# 只发布 x86_64 版本，手机上（arm64）跑不了。GitHub Actions 的
+# ubuntu-latest 是 x86_64，正是这些工具能跑的地方——免费的。
+#
+# 用法：把整个项目推到 GitHub（公开或私有都行），Actions 会自动
+# 构建，完成后在 Run 页面底部下载 primitive-android-arm64 这个
+# artifact，里面就是可以安装的 APK。
+name: Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 装 Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: 装 Android SDK 工具
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            openjdk-17-jre-headless unzip
+          # 命令行工具（JVM 版，能跑）
+          curl -sSLo cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools-tmp"
+          mv "$ANDROID_HOME/cmdline-tools-tmp/cmdline-tools" "$ANDROID_HOME/cmdline-tools"
+          export PATH="$ANDROID_HOME/cmdline-tools/bin:$PATH"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "build-tools;34.0.0" "platforms;android-36" "ndk;26.3.11579264"
+
+      - name: 编译并打包 APK
+        env:
+          # .cargo/config.toml 里的 linker 是无后缀的名字，需要 NDK 的
+          # bin 在 PATH 上；package-android.sh 已经把它放好。这里再显式
+          # 指一次，防止仓库里的配置被别处覆盖。
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: aarch64-linux-android24-clang
+        run: ./package-android.sh
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: primitive-android-arm64
+          path: dist/*.apk
