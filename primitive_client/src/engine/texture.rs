@@ -1237,6 +1237,15 @@ pub struct FontAtlas {
     /// step from one glyph's corner to the next one's.
     stride_u: f32,
     stride_v: f32,
+    /// 中文字形的一整块：位置在数组里单独的层上，格子 12x12，
+    /// 分辨率 48，所以一层放 16 个。见 `font::CJK_CHARS`。
+    cjk_base: u32,
+    cjk_columns: u32,
+    cjk_per_layer: u32,
+    pub cjk_u_max: f32,
+    pub cjk_v_max: f32,
+    cjk_stride_u: f32,
+    cjk_stride_v: f32,
 }
 
 impl FontAtlas {
@@ -1258,6 +1267,13 @@ impl FontAtlas {
             columns,
             stride_u: crate::engine::font::CELL_WIDTH as f32 / resolution as f32,
             stride_v: crate::engine::font::CELL_HEIGHT as f32 / resolution as f32,
+            cjk_base: 0,
+            cjk_columns: 1,
+            cjk_per_layer: 1,
+            cjk_u_max: 1.0,
+            cjk_v_max: 1.0,
+            cjk_stride_u: 1.0,
+            cjk_stride_v: 1.0,
         }
     }
 
@@ -1280,6 +1296,16 @@ impl FontAtlas {
     /// the same visible box a missing glyph would.
     #[inline]
     pub fn place(&self, c: char) -> (u32, f32, f32) {
+        // 汉字与中文标点住在另一张 12x12 的图集里，见 `font::CJK_CHARS`。
+        if crate::engine::font::is_cjk(c) {
+            let index = crate::engine::font::cjk_index(c).unwrap_or(0) as u32;
+            let slot = index % self.cjk_per_layer.max(1);
+            return (
+                self.cjk_base + index / self.cjk_per_layer.max(1),
+                (slot % self.cjk_columns.max(1)) as f32 * self.cjk_stride_u,
+                (slot / self.cjk_columns.max(1)) as f32 * self.cjk_stride_v,
+            );
+        }
         let Some(index) = GLYPHS.chars().position(|g| g == c) else {
             return (0, 0.0, 0.0);
         };
@@ -1290,6 +1316,16 @@ impl FontAtlas {
             (slot % self.columns) as f32 * self.stride_u,
             (slot / self.columns) as f32 * self.stride_v,
         )
+    }
+
+    /// 一个字符在纹理上的覆盖范围（u 宽、v 高），按字体分叉。
+    #[inline]
+    pub fn uv_size(&self, c: char) -> (f32, f32) {
+        if crate::engine::font::is_cjk(c) {
+            (self.cjk_u_max, self.cjk_v_max)
+        } else {
+            (self.u_max, self.v_max)
+        }
     }
 
     /// A stand-in for tests, which lay text out without a GPU.
@@ -1306,6 +1342,13 @@ impl FontAtlas {
             columns: 1,
             stride_u: 1.0,
             stride_v: 1.0,
+            cjk_base: 1,
+            cjk_columns: 1,
+            cjk_per_layer: 1,
+            cjk_u_max: 1.0,
+            cjk_v_max: 1.0,
+            cjk_stride_u: 1.0,
+            cjk_stride_v: 1.0,
         }
     }
 }
@@ -1347,6 +1390,42 @@ fn glyph_sheet(glyphs: &[char], resolution: u32) -> RgbaImage {
                 // Most significant bit is the leftmost pixel, the same
                 // way `Painter::text` used to read it.
                 if row & (1 << (GLYPH_WIDTH - 1 - column)) == 0 {
+                    continue;
+                }
+                img.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
+            }
+        }
+    }
+    img
+}
+
+/// 中文字形每层放几个：2 列 x 2 行。
+const CJK_COLUMNS: usize = 2;
+const CJK_PER_LAYER: usize = 4;
+/// 中文字形一格跨多少纹理像素（12 + 2 的空隙）。
+const CJK_STRIDE_X: usize = 14;
+const CJK_STRIDE_Y: usize = 13;
+
+/// 把一批汉字画进一层：12x12 的字形，按 14x13 的格子摆。
+fn cjk_glyph_sheet(glyphs: &[char], resolution: u32) -> RgbaImage {
+    let mut img = RgbaImage::new(resolution, resolution);
+    for (slot, &c) in glyphs.iter().enumerate() {
+        let slot = slot as u32;
+        let (origin_x, origin_y) = (
+            (slot % CJK_COLUMNS as u32) * CJK_STRIDE_X as u32,
+            (slot / CJK_COLUMNS as u32) * CJK_STRIDE_Y as u32,
+        );
+        for (row_index, row) in crate::engine::font::cjk_glyph(c).iter().enumerate() {
+            let y = origin_y + row_index as u32;
+            if row_index >= crate::engine::font::CJK_SIZE || y >= resolution {
+                break;
+            }
+            for column in 0..crate::engine::font::CJK_SIZE {
+                let x = origin_x + column as u32;
+                if x >= resolution {
+                    break;
+                }
+                if row & (1 << (crate::engine::font::CJK_SIZE - 1 - column)) == 0 {
                     continue;
                 }
                 img.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
@@ -2072,6 +2151,14 @@ impl TextureManager {
             images.push(glyph_sheet(sheet, resolution));
         }
 
+        // 中文：12x12 的格子，每层放 4 个（2 列 x 2 行，格距 14x13），
+        // 在 32 分辨率的层里正好塞得下。见 `font::CJK_CHARS`。
+        let cjk_base = images.len() as u32;
+        let cjk_chars: Vec<char> = crate::engine::font::CJK_CHARS.chars().collect();
+        for sheet in cjk_chars.chunks(CJK_PER_LAYER) {
+            images.push(cjk_glyph_sheet(sheet, resolution));
+        }
+
         let layer_count = images.len() as u32;
 
         // **What this device actually granted, not what the file hoped
@@ -2237,6 +2324,13 @@ impl TextureManager {
                 // resolution but sixteen. See `font::CELL_WIDTH`.
                 stride_u: crate::engine::font::CELL_WIDTH as f32 / resolution as f32,
                 stride_v: crate::engine::font::CELL_HEIGHT as f32 / resolution as f32,
+                cjk_base,
+                cjk_columns: CJK_COLUMNS as u32,
+                cjk_per_layer: CJK_PER_LAYER as u32,
+                cjk_u_max: crate::engine::font::CJK_SIZE as f32 / resolution as f32,
+                cjk_v_max: crate::engine::font::CJK_SIZE as f32 / resolution as f32,
+                cjk_stride_u: CJK_STRIDE_X as f32 / resolution as f32,
+                cjk_stride_v: CJK_STRIDE_Y as f32 / resolution as f32,
             },
             face_layers,
             max_block_id,
