@@ -1057,8 +1057,8 @@ pub fn build_actor_mesh_into(
     chunks: Option<&crate::logic::chunk_manager::ChunkManager>,
     origin: Vec3,
     light: &LightMap,
-    /// 第三人称时本地玩家的模型（pose + 脚底位置），否则 None：
-    /// 没有它，玩家永远看不见自己长什么样。
+    // 第三人称时本地玩家的模型（pose + 脚底位置），否则 None：
+    // 没有它，玩家永远看不见自己长什么样。
     own: Option<(&crate::logic::player_model::Pose, glam::DVec3)>,
     vertices: &mut Vec<ActorVertex>,
     indices: &mut Vec<u32>,
