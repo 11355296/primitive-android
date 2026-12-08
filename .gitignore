@@ -48,7 +48,7 @@ gpu_*.png
 /ui-skin-shots/
 
 # Android 构建不需要 Windows 的 mod 加载器；本地保留，不进仓库
-/mods
+# mods 的 DLL 是 Windows 二进制，Android 构建不需要；源码要留着（Cargo 工作区引用）/mods/**/*.dll
 
 # 构建不需要，省体积
 /CHANGELOG.md
