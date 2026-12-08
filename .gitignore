@@ -49,3 +49,6 @@ gpu_*.png
 
 # Android 构建不需要 Windows 的 mod 加载器；本地保留，不进仓库
 /mods
+
+# 构建不需要，省体积
+/CHANGELOG.md

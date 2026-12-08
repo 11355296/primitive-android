@@ -27,14 +27,19 @@ jobs:
 
       - name: 装 Android SDK 工具
         run: |
+          set -x
+          echo "ANDROID_HOME=$ANDROID_HOME"
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             default-jre-headless unzip
-          # 命令行工具（JVM 版，能跑）
+          echo "JAVA: $(java -version 2>&1 | head -2)"
           curl -sSLo cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          echo "zip size: $(stat -c%s cmdline-tools.zip)"
           unzip -q cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools-tmp"
+          ls "$ANDROID_HOME/cmdline-tools-tmp"
           mv "$ANDROID_HOME/cmdline-tools-tmp/cmdline-tools" "$ANDROID_HOME/cmdline-tools"
           export PATH="$ANDROID_HOME/cmdline-tools/bin:$PATH"
+          which sdkmanager
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "build-tools;34.0.0" "platforms;android-36" "ndk;26.3.11579264"
 
