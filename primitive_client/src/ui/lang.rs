@@ -2064,7 +2064,10 @@ pub fn counted(language: Language, n: u64, msg: Msg) -> &'static str {
     let forms = match language {
         Language::Russian => &row.ru,
         Language::Polish => &row.pl,
-        Language::English | Language::SimpleEnglish => return language.text(msg),
+        // 中文没有单复数变化，和英语一样直接用原句。
+        Language::English | Language::SimpleEnglish | Language::Chinese => {
+            return language.text(msg);
+        }
     };
     forms[form_of(language, n)]
 }
