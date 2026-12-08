@@ -49,7 +49,10 @@ jobs:
           # bin 在 PATH 上；package-android.sh 已经把它放好。这里再显式
           # 指一次，防止仓库里的配置被别处覆盖。
           CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER: aarch64-linux-android24-clang
-        run: ./package-android.sh
+        run: |
+          # 从 Windows 压缩包解压出来的脚本没有可执行位，这里补上
+          chmod +x package-android.sh
+          ./package-android.sh
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
