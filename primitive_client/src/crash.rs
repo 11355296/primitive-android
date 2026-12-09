@@ -99,6 +99,10 @@ fn write_log(kind: &str, message: &str) {
     const MAX_BYTES: u64 = 256 * 1024;
 
     let path = log_path();
+    // 父目录（Android/data 下）可能还没建过，先建出来，否则写不进去。
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > MAX_BYTES {
         let _ = std::fs::remove_file(&path);
     }
