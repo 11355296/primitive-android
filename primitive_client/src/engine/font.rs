@@ -310,7 +310,7 @@ pub const CJK_SIZE: usize = 16;
 /// 部分被格子切掉（切掉的字看起来像少了一截）。
 pub const CJK_CELL: usize = 24;
 /// 字形在格子里离左上角多远。
-pub const CJK_PAD: usize = 4;
+pub const CJK_PAD: usize = 0;
 pub const CJK_COLUMNS: usize = 16;
 const EMBEDDED_CJK: &[u8] = crate::embedded::CJK_FONT_SHEET;
 
