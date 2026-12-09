@@ -1090,13 +1090,22 @@ impl PassPipelines {
         // Blended and depth-tested but not depth-*writing*, like the
         // water: a few hundred small transparent things must not punch
         // holes in each other.
+        // 粒子只要 globals 和方块图集：字体绑定（group 2）是 hotbar
+        // 的事，粒子管线借用 hotbar 的 layout 会连字体一起要求，而粒子
+        // pass 从来不设 group 2 —— 一进世界渲染粒子就报 bind group 不
+        // 兼容。所以它用自己的一份 layout。
+        let particle_pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("particle pipeline layout"),
+            bind_group_layouts: &[globals_layout, texture_layout],
+            push_constant_ranges: &[],
+        });
         let particle_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("particle shader"),
             source: wgpu::ShaderSource::Wgsl(atlas.specialise(include_str!("particles.wgsl").into())),
         });
         let particle_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("particle pipeline"),
-            layout: Some(&hotbar_pipeline_layout),
+            layout: Some(&particle_pipeline_layout),
             vertex: wgpu::VertexState {
                 module: &particle_shader,
                 entry_point: "vs_main",
