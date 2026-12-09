@@ -1885,6 +1885,15 @@ pub fn touch_controls(
     let to_ui = |(x, y): (f32, f32)| {
         crate::ui::widgets::cursor_to_ui((x as f64, y as f64), size, 1.0)
     };
+
+    // 视角切换按钮：右上角，和 `frame::events` 的点击检测同一位置。
+    {
+        let aspect = size.0.max(1.0) / size.1.max(1.0);
+        let rect = crate::ui::widgets::Rect::centred(aspect - 0.22, 0.88, 0.30, 0.18);
+        let _ = painter.nine(rect, crate::ui::widgets::Piece::Button, CONTROL_FACE, None);
+        painter.hairline_frame(rect, 0.01, EDGE_DARK, EDGE_IDLE);
+        painter.label_in(rect, "视角", 1.0, [0.96, 0.95, 0.90, 0.95]);
+    }
     // A length is not a point, so it converts by scale alone: the y
     // axis spans 2.0 over the window's height.
     let to_len = |pixels: f32| pixels * 2.0 / size.1.max(1) as f32;

@@ -338,6 +338,25 @@ pub fn touch_to_event(
         // what is drawn on top is what is pressed. Taken back
         // through the same growth the overlay's words were
         // drawn with -- see `ui::downed::give_up_rect`.
+        // 右上角的"视角"按钮：手机没有 V 键，点它在第一/第三人称
+        // 之间切换。画在 `hud::touch_controls` 的同一个位置。
+        if touch_controls && phase == platform::TouchPhase::Started {
+            let point = widgets::cursor_to_ui(
+                (x as f64, y as f64),
+                (graphics.size.width, graphics.size.height),
+                1.0,
+            );
+            let aspect = graphics.aspect();
+            let (bx, by) = (aspect - 0.22, 0.88);
+            if (point.0 - bx).abs() < 0.17 && (point.1 - by).abs() < 0.11 {
+                return Some(platform::Event::Keyboard {
+                    key: Some(winit::keyboard::KeyCode::KeyV),
+                    text: None,
+                    pressed: true,
+                    repeat: false,
+                });
+            }
+        }
         if touch_controls {
             let point = widgets::cursor_to_ui(
                 (x as f64, y as f64),
