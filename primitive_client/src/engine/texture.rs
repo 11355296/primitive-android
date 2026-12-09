@@ -1237,6 +1237,8 @@ pub struct FontAtlas {
     /// step from one glyph's corner to the next one's.
     stride_u: f32,
     stride_v: f32,
+    /// 字体图集的边长（1024），一格里放一个字。
+    pub sheet: u32,
 }
 
 impl FontAtlas {
@@ -1258,6 +1260,7 @@ impl FontAtlas {
             columns,
             stride_u: crate::engine::font::CELL_WIDTH as f32 / resolution as f32,
             stride_v: crate::engine::font::CELL_HEIGHT as f32 / resolution as f32,
+            sheet: FONT_SHEET_SIZE,
         }
     }
 
@@ -1280,16 +1283,22 @@ impl FontAtlas {
     /// the same visible box a missing glyph would.
     #[inline]
     pub fn place(&self, c: char) -> (u32, f32, f32) {
-        let Some(index) = GLYPHS.chars().position(|g| g == c) else {
-            return (0, 0.0, 0.0);
-        };
-        let index = index as u32;
-        let slot = index % self.per_layer;
+        // 字体现在在一张独立的大图上：ASCII 与汉字各占一个 16x16 的格。
+        // 返回的层号恒为 `FONT_LAYER` 的占位（widgets 用它标记采样源）。
+        let index = crate::engine::font::glyph_slot(c) as u32;
+        let (col, row) = (index % self.columns, index / self.columns);
         (
-            self.base + index / self.per_layer,
-            (slot % self.columns) as f32 * self.stride_u,
-            (slot / self.columns) as f32 * self.stride_v,
+            FONT_LAYER,
+            (col as f32 * self.stride_u).min(1.0),
+            (row as f32 * self.stride_v).min(1.0),
         )
+    }
+
+    /// 字形的 UV 尺寸（在字体大图上）。
+    #[inline]
+    pub fn uv_size(&self, c: char) -> (f32, f32) {
+        let (w, h) = crate::engine::font::glyph_size(c);
+        (w as f32 / self.sheet as f32, h as f32 / self.sheet as f32)
     }
 
     /// A stand-in for tests, which lay text out without a GPU.
@@ -1306,6 +1315,7 @@ impl FontAtlas {
             columns: 1,
             stride_u: 1.0,
             stride_v: 1.0,
+            sheet: FONT_SHEET_SIZE,
         }
     }
 }
@@ -1354,6 +1364,81 @@ fn glyph_sheet(glyphs: &[char], resolution: u32) -> RgbaImage {
         }
     }
     img
+}
+
+/// 字体独立纹理的边长：1024 = 64 格 x 64 格，每格 16x16。
+pub const FONT_SHEET_SIZE: u32 = 1024;
+/// 字体图集里每格 16 像素。
+pub const FONT_CELL: u32 = 16;
+/// 顶点的层号用这个值表示"采样字体大图，不是方块数组"。
+pub const FONT_LAYER: u32 = 0xFFFFFFFE;
+
+/// 中文字形每层放几个：2 列 x 2 行。
+const CJK_COLUMNS: usize = 2;
+const CJK_PER_LAYER: usize = 4;
+/// 中文字形一格跨多少纹理像素（12 + 2 的空隙）。
+const CJK_STRIDE_X: usize = 14;
+const CJK_STRIDE_Y: usize = 13;
+
+/// 字体大图：ASCII 与汉字都画进一张 1024x1024 的 RGBA 图，每格 16x16。
+///
+/// 这张图**不进方块纹理数组**。以前它是数组里的层，一个汉字占四分之一
+/// 层，几千个汉字就是上千层，手机上传不动。一张图只上传一次。
+fn create_font_texture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::TextureView {
+    let size = FONT_SHEET_SIZE;
+    let columns = size / FONT_CELL;
+    let mut img = RgbaImage::new(size, size);
+    let mut slot = 0u32;
+
+    let mut draw = |img: &mut RgbaImage, slot: u32, rows: &[u32], width: u32| {
+        let (col, row) = (slot % columns, slot / columns);
+        for (ri, bits) in rows.iter().enumerate() {
+            for ci in 0..width {
+                if bits & (1u32 << (width - 1 - ci)) == 0 {
+                    continue;
+                }
+                img.put_pixel(col * FONT_CELL + ci, row * FONT_CELL + ri as u32, image::Rgba([255, 255, 255, 255]));
+            }
+        }
+    };
+
+    for c in crate::engine::font::ORDER.chars() {
+        let rows: Vec<u32> = crate::engine::font::glyph(c).iter().map(|r| *r as u32).collect();
+        draw(&mut img, slot, &rows, crate::engine::font::GLYPH_WIDTH as u32);
+        slot += 1;
+    }
+    for c in crate::engine::font::CJK_CHARS.chars() {
+        let rows = crate::engine::font::cjk_glyph(c);
+        draw(&mut img, slot, &rows, crate::engine::font::CJK_SIZE as u32);
+        slot += 1;
+    }
+
+    let texture = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("font texture"),
+        size: wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8UnormSrgb,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    queue.write_texture(
+        wgpu::ImageCopyTexture {
+            texture: &texture,
+            mip_level: 0,
+            origin: wgpu::Origin3d::ZERO,
+            aspect: wgpu::TextureAspect::All,
+        },
+        img.as_raw(),
+        wgpu::ImageDataLayout {
+            offset: 0,
+            bytes_per_row: Some(4 * size),
+            rows_per_image: Some(size),
+        },
+        wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 },
+    );
+    texture.create_view(&wgpu::TextureViewDescriptor::default())
 }
 
 /// The fewest layers an array may be split at: what GLES promises.
@@ -1698,6 +1783,9 @@ pub struct TextureManager {
     pub layer_count: u32,
     /// Where the font sits in that array.
     pub font: FontAtlas,
+    /// 字体独立纹理（ASCII + 汉字一张大图）。不再占方块数组的层。
+    pub font_view: wgpu::TextureView,
+    pub font_sampler: wgpu::Sampler,
     /// Flat table: `block_id * SLOTS + face` -> array layer, with the
     /// carried picture in the slot past the six faces.
     face_layers: Vec<u32>,
@@ -2224,20 +2312,18 @@ impl TextureManager {
             resolution,
             layer_count,
             font: FontAtlas {
-                base: font_base,
-                u_max: crate::engine::font::GLYPH_WIDTH as f32 / resolution as f32,
-                v_max: crate::engine::font::GLYPH_HEIGHT as f32 / resolution as f32,
-                per_layer: per_layer as u32,
-                columns,
-                // The *cell*, not the glyph and not the layer divided by
-                // the count: the gap between ink and cell is what keeps
-                // a glyph out of its neighbour at every mip level below
-                // the first, and dividing the layer instead put the two
-                // readings of this table a texel apart at every
-                // resolution but sixteen. See `font::CELL_WIDTH`.
-                stride_u: crate::engine::font::CELL_WIDTH as f32 / resolution as f32,
-                stride_v: crate::engine::font::CELL_HEIGHT as f32 / resolution as f32,
+                base: 0,
+                u_max: 0.0,
+                v_max: 0.0,
+                per_layer: 1,
+                // 字体大图 1024 宽，每格 16 像素 = 64 列。
+                columns: FONT_SHEET_SIZE / FONT_CELL,
+                stride_u: FONT_CELL as f32 / FONT_SHEET_SIZE as f32,
+                stride_v: FONT_CELL as f32 / FONT_SHEET_SIZE as f32,
+                sheet: FONT_SHEET_SIZE,
             },
+            font_view: create_font_texture(device, queue),
+            font_sampler: build_ui_sampler(device),
             face_layers,
             max_block_id,
             break_layers,

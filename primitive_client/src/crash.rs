@@ -41,6 +41,19 @@ pub fn log_path() -> PathBuf {
     // system's working directory was, which is no worse than the
     // nothing this used to produce.
     if cfg!(target_os = "android") {
+        // 写到 app 的对外可见目录（Android/data/<包名>/files），
+        // 私有 data 目录手机上根本找不到，崩了也看不到日志。
+        for base in [
+            "/sdcard/Download/DSH-Go",
+            "/storage/emulated/0/Download/DSH-Go",
+            "/sdcard/Android/data/com.primitive.game/files",
+            "/storage/emulated/0/Android/data/com.primitive.game/files",
+        ] {
+            let dir = PathBuf::from(base);
+            if dir.is_dir() {
+                return dir.join(FILENAME);
+            }
+        }
         return PathBuf::from(FILENAME);
     }
     std::env::current_exe()
@@ -88,6 +101,10 @@ fn write_log(kind: &str, message: &str) {
     const MAX_BYTES: u64 = 256 * 1024;
 
     let path = log_path();
+    // 父目录（Android/data 下）可能还没建过，先建出来，否则写不进去。
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
     if std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0) > MAX_BYTES {
         let _ = std::fs::remove_file(&path);
     }

@@ -65,6 +65,8 @@
     <!-- Multiplayer. Singleplayer runs the server in-process and needs
          nothing, but the server browser is on the main menu either way. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!--
