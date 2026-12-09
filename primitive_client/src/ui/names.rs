@@ -428,7 +428,7 @@ const BIOMES: &[Name] = &[
 /// words (`lib.rs`, "was struck down by {}"), and the name stays as it is.
 const STRUCK_DOWN_BY: &str = "was struck down by ";
 #[rustfmt::skip]
-const STRUCK_DOWN: Name = Name { id: "was struck down by", en: "was struck down by", simple: "you were killed by", ru: "сражён игроком", pl: "powalony przez" };
+const STRUCK_DOWN: Name = Name { id: "was struck down by", en: "was struck down by", simple: "you were killed by", ru: "сражён игроком", pl: "powalony przez", zh: "被击败于" };
 
 /// Conditions, keyed by the English the rules print.
 ///
