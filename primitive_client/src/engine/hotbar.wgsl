@@ -73,8 +73,7 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     var sampled = vec4<f32>(1.0);
     if (in.tex_layer == FONT_LAYER) {
-        // 字体大图的行 0 在顶部，而 quad 的 v 从下往上：采样时翻一下。
-        sampled = textureSample(font_texture, font_sampler, vec2<f32>(in.uv.x, 1.0 - in.uv.y));
+        sampled = textureSample(font_texture, font_sampler, in.uv);
     } else {
         sampled = textureSample(block_textures, block_sampler, in.uv, i32(in.tex_layer));
     }

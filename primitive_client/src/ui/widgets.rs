@@ -3003,14 +3003,16 @@ impl Painter {
                 let (layer, u0, v0) = self.font.place(c);
                 let (u1, v1) = (u0 + umax, v0 + vmax);
                 let rect = Rect::new(x, top - h, x + w, top);
-                // 字体大图的行 0 在顶部，v=0 也在顶部：矩形的上方取 v0。
+                // rect 的坐标是 NDC（y 向上），所以 rect.y0 是矩形的
+                // 底部；字体大图行 0 在顶部，v1 是图集的下沿。底部对
+                // 下沿，方向才对。
                 for (position, uv) in [
-                    ([rect.x0, rect.y0], [u0, v0]),
-                    ([rect.x1, rect.y0], [u1, v0]),
-                    ([rect.x1, rect.y1], [u1, v1]),
-                    ([rect.x0, rect.y0], [u0, v0]),
-                    ([rect.x1, rect.y1], [u1, v1]),
-                    ([rect.x0, rect.y1], [u0, v1]),
+                    ([rect.x0, rect.y0], [u0, v1]),
+                    ([rect.x1, rect.y0], [u1, v1]),
+                    ([rect.x1, rect.y1], [u1, v0]),
+                    ([rect.x0, rect.y0], [u0, v1]),
+                    ([rect.x1, rect.y1], [u1, v0]),
+                    ([rect.x0, rect.y1], [u0, v0]),
                 ] {
                     self.vertices.push(HotbarVertex {
                         position,
