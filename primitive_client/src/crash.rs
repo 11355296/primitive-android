@@ -41,6 +41,17 @@ pub fn log_path() -> PathBuf {
     // system's working directory was, which is no worse than the
     // nothing this used to produce.
     if cfg!(target_os = "android") {
+        // 写到 app 的对外可见目录（Android/data/<包名>/files），
+        // 私有 data 目录手机上根本找不到，崩了也看不到日志。
+        for base in [
+            "/sdcard/Android/data/com.primitive.game/files",
+            "/storage/emulated/0/Android/data/com.primitive.game/files",
+        ] {
+            let dir = PathBuf::from(base);
+            if dir.is_dir() {
+                return dir.join(FILENAME);
+            }
+        }
         return PathBuf::from(FILENAME);
     }
     std::env::current_exe()
