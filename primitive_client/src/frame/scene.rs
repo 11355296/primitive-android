@@ -119,7 +119,7 @@ pub fn build(
     input: &input::InputState,
     entities: &entities::Entities,
     remote_players: &RemotePlayers,
-    // 第三人称时的本地玩家模型（pose, 脚底）。为 None 就不画自己。
+    /// 第三人称时的本地玩家模型（pose, 脚底）。为 None 就不画自己。
     own_player: Option<(&crate::logic::player_model::Pose, glam::DVec3)>,
     particles: &particle_pool::Particles,
     critters: &engine::critters::Critters,

@@ -726,7 +726,6 @@ fn ui_snapshot() {
             Language::SimpleEnglish => "_simple",
             Language::Russian => "_ru",
             Language::Polish => "_pl",
-            Language::Chinese => "_zh",
         };
         for (screen, name) in [
             (crate::ui::menu::Screen::Main, "menu_main"),

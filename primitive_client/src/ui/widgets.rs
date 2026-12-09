@@ -2983,15 +2983,11 @@ impl Painter {
             });
         }
         let px = PIXEL * scale;
+        let advance = (GLYPH_WIDTH + GLYPH_SPACING) as f32 * px;
+        let (w, h) = (GLYPH_WIDTH as f32 * px, GLYPH_HEIGHT as f32 * px);
         let mut x = left;
 
         for c in text.chars() {
-            // 汉字是 12x12 的格子，英文是 6x9：每个字符自己算尺寸和
-            // 纹理跨度，见 `font::glyph_size` 与 `FontAtlas::uv_size`。
-            let (gw, gh) = crate::engine::font::glyph_size(c);
-            let (umax, vmax) = self.font.uv_size(c);
-            let advance = gw as f32 * px;
-            let (w, h) = (gw as f32 * px, gh as f32 * px);
             // A space has nothing lit, so drawing it is a quad that can
             // only cost bandwidth. Text is mostly spaces in a column of
             // aligned labels.
@@ -3001,11 +2997,8 @@ impl Painter {
                 // so the quad's texture coordinates start at that corner
                 // rather than at the origin.
                 let (layer, u0, v0) = self.font.place(c);
-                let (u1, v1) = (u0 + umax, v0 + vmax);
+                let (u1, v1) = (u0 + self.font.u_max, v0 + self.font.v_max);
                 let rect = Rect::new(x, top - h, x + w, top);
-                // rect 的坐标是 NDC（y 向上），所以 rect.y0 是矩形的
-                // 底部；字体大图行 0 在顶部，v1 是图集的下沿。底部对
-                // 下沿，方向才对。
                 for (position, uv) in [
                     ([rect.x0, rect.y0], [u0, v1]),
                     ([rect.x1, rect.y0], [u1, v1]),
@@ -3032,14 +3025,11 @@ impl Painter {
 
     /// Text vertically centred inside `rect`, at its horizontal centre.
     pub fn label_in(&mut self, rect: Rect, text: &str, scale: f32, colour: [f32; 4]) {
-        // 居中按这段字里最高的字形来算：英文 9 行、汉字 12 行。用英文
-        // 的 7 行基线高去居中汉字，字会整体沉到框的下半部分。
-        let tallest = text
-            .chars()
-            .map(|c| crate::engine::font::glyph_size(c).1)
-            .max()
-            .unwrap_or(GLYPH_HEIGHT);
-        let top = rect.centre_y() + (PIXEL * scale * tallest as f32) / 2.0;
+        // Centred on the cap height rather than the whole cell: two of
+        // the nine rows are descender space that is empty for most
+        // characters, and counting them sits every label visibly low.
+        let cap = PIXEL * scale * CAP_HEIGHT as f32;
+        let top = rect.centre_y() + cap / 2.0;
         self.text_centred(text, rect.centre_x(), top, scale, colour);
     }
 
@@ -3063,12 +3053,8 @@ impl Painter {
         dark: [f32; 4],
         light: [f32; 4],
     ) {
-        let tallest = text
-            .chars()
-            .map(|c| crate::engine::font::glyph_size(c).1)
-            .max()
-            .unwrap_or(GLYPH_HEIGHT);
-        let top = rect.centre_y() + (PIXEL * scale * tallest as f32) / 2.0;
+        let cap = PIXEL * scale * CAP_HEIGHT as f32;
+        let top = rect.centre_y() + cap / 2.0;
         let shadow = PIXEL * scale;
         self.text_centred(text, rect.centre_x() + shadow, top - shadow, scale, dark);
         self.text_centred(text, rect.centre_x(), top, scale, light);

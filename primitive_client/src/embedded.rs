@@ -40,12 +40,6 @@ pub const BLOCKS_TOML: &str =
 /// texture -- nothing samples it, no block names it, and it does not
 /// live under `assets/textures`. `font::decode_sheet` turns it into bits
 /// once, and the atlas draws the layers out of those.
-/// 中文字形图集：每格 12x12，16 列，GB2312 常用字按 CJK_CHARS 的顺序。
-/// 100KB，只比 ASCII 字图大两个数量级不到——中文一共就这几千个字。
-pub const CJK_FONT_SHEET: &[u8] = include_bytes!(concat!(
-    env!("CARGO_MANIFEST_DIR"), "/../assets/fonts/cjk.png"
-));
-
 pub const FONT_SHEET: &[u8] = include_bytes!(concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../assets/fonts/primitive.png"

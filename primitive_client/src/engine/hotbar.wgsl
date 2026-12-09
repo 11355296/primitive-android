@@ -31,14 +31,6 @@ var block_textures: texture_2d_array<f32>;
 @group(1) @binding(1)
 var block_sampler: sampler;
 
-// 字体是它自己的一张 1024x1024 大图（ASCII + 汉字），不占方块数组的层。
-@group(2) @binding(0)
-var font_texture: texture_2d<f32>;
-@group(2) @binding(1)
-var font_sampler: sampler;
-
-const FONT_LAYER: u32 = 4294967294u;
-
 const UNTEXTURED: u32 = 4294967295u;
 
 struct VertexInput {
@@ -71,11 +63,6 @@ fn fs_main(in: VertexOutput) -> @location(0) vec4<f32> {
     if (in.tex_layer == UNTEXTURED) {
         return in.tint;
     }
-    var sampled = vec4<f32>(1.0);
-    if (in.tex_layer == FONT_LAYER) {
-        sampled = textureSample(font_texture, font_sampler, in.uv);
-    } else {
-        sampled = textureSample(block_textures, block_sampler, in.uv, i32(in.tex_layer));
-    }
+    let sampled = textureSample(block_textures, block_sampler, in.uv, i32(in.tex_layer));
     return vec4<f32>(sampled.rgb * in.tint.rgb, sampled.a * in.tint.a);
 }

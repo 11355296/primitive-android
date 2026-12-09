@@ -1005,29 +1005,6 @@ impl PassPipelines {
             multiview: None,
         });
 
-        // 字体是它的自己的绑定（group 2），不占方块数组的层。
-        let font_bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("font bind group layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                ],
-            });
         let hotbar_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("hotbar shader"),
             source: wgpu::ShaderSource::Wgsl(atlas.specialise(include_str!("hotbar.wgsl").into())),
@@ -1037,7 +1014,7 @@ impl PassPipelines {
                 label: Some("hotbar pipeline layout"),
                 // Same texture bind group as the terrain: hotbar icons
                 // are the block textures themselves, not a second atlas.
-                bind_group_layouts: &[globals_layout, texture_layout, &font_bind_group_layout],
+                bind_group_layouts: &[globals_layout, texture_layout],
                 push_constant_ranges: &[],
             });
         let hotbar_pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -1460,8 +1437,6 @@ pub struct GraphicsState {
     /// The same texture with the always-nearest sampler, for the flat
     /// UI. See `texture::build_ui_sampler`.
     ui_texture_bind_group: wgpu::BindGroup,
-    /// 字体独立绑定（group 2）：一张 1024x1024 的大图，不再占方块数组的层。
-    font_bind_group: wgpu::BindGroup,
     /// Kept so the bind group can be rebuilt when the sampler changes.
     /// Anisotropy is a sampler property, and a sampler cannot be edited
     /// in place -- changing the setting means a new sampler and a new
@@ -2356,43 +2331,6 @@ impl GraphicsState {
             entries: &textures.bind_entries(&textures.ui_sampler),
         });
 
-        let font_bind_group_layout_ui =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("font bind group layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                ],
-            });
-        let font_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("font bind group"),
-            layout: &font_bind_group_layout_ui,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&textures.font_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&textures.font_sampler),
-                },
-            ],
-        });
-
         let overlay_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("overlay shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("overlay.wgsl").into()),
@@ -2711,7 +2649,6 @@ impl GraphicsState {
             lamp_volume_stale: false,
             texture_bind_group,
             ui_texture_bind_group,
-            font_bind_group,
             texture_bind_group_layout,
             anisotropy,
             pending_shot: None,
@@ -4879,7 +4816,6 @@ impl GraphicsState {
                 pass.set_pipeline(&self.hotbar_pipeline);
                 pass.set_bind_group(0, &self.globals_bind_group, &[]);
                 pass.set_bind_group(1, &self.ui_texture_bind_group, &[]);
-                pass.set_bind_group(2, &self.font_bind_group, &[]);
                 pass.set_vertex_buffer(0, self.hotbar_buffer.slice(..));
                 pass.draw(0..self.hotbar_vertex_count, 0..1);
                 draw_calls += 1;
