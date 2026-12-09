@@ -1535,7 +1535,7 @@ impl Default for ClientSettings {
             block_shade: default_block_shade(),
             lod_quality: crate::engine::lod::Quality::default(),
             cloudiness: 0.45,
-            language: crate::ui::lang::Language::English,
+            language: crate::ui::lang::Language::Chinese,
             keybinds: crate::ui::keybinds::Keybinds::default(),
 
             worker_threads: 0,
