@@ -306,6 +306,11 @@ pub fn glyph(c: char) -> [u8; GLYPH_HEIGHT] {
 
 /// 中文字形：每格 12x12，与 ORDER 的 6x9 分开一张图。
 pub const CJK_SIZE: usize = 16;
+/// 图集里每格 20 像素：字形 16，四边各留 2 的边距，免得描边和下伸
+/// 部分被格子切掉（切掉的字看起来像少了一截）。
+pub const CJK_CELL: usize = 20;
+/// 字形在格子里离左上角多远。
+pub const CJK_PAD: usize = 2;
 pub const CJK_COLUMNS: usize = 16;
 const EMBEDDED_CJK: &[u8] = crate::embedded::CJK_FONT_SHEET;
 
@@ -397,18 +402,18 @@ fn decode_cjk_sheet(bytes: &[u8]) -> anyhow::Result<Vec<[u16; CJK_SIZE]>> {
     let wanted = CJK_CHARS.chars().count();
     let rows = wanted.div_ceil(CJK_COLUMNS);
     anyhow::ensure!(
-        image.width() as usize == CJK_COLUMNS * CJK_SIZE
-            && image.height() as usize >= rows * CJK_SIZE,
+        image.width() as usize == CJK_COLUMNS * CJK_CELL
+            && image.height() as usize >= rows * CJK_CELL,
         "a CJK font sheet is {} by at least {} pixels; this one is {}x{}",
-        CJK_COLUMNS * CJK_SIZE,
-        rows * CJK_SIZE,
+        CJK_COLUMNS * CJK_CELL,
+        rows * CJK_CELL,
         image.width(),
         image.height(),
     );
     Ok((0..wanted)
         .map(|index| {
-            let origin_x = (index % CJK_COLUMNS) * CJK_SIZE;
-            let origin_y = (index / CJK_COLUMNS) * CJK_SIZE;
+            let origin_x = (index % CJK_COLUMNS) * CJK_CELL + CJK_PAD;
+            let origin_y = (index / CJK_COLUMNS) * CJK_CELL + CJK_PAD;
             let mut glyph = [0u16; CJK_SIZE];
             for (row, bits) in glyph.iter_mut().enumerate() {
                 for column in 0..CJK_SIZE {
