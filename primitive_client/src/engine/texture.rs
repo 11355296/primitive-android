@@ -1390,11 +1390,11 @@ fn create_font_texture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Text
     let mut img = RgbaImage::new(size, size);
     let mut slot = 0u32;
 
-    let mut draw = |img: &mut RgbaImage, slot: u32, rows: &[u16], width: u32| {
+    let mut draw = |img: &mut RgbaImage, slot: u32, rows: &[u32], width: u32| {
         let (col, row) = (slot % columns, slot / columns);
         for (ri, bits) in rows.iter().enumerate() {
             for ci in 0..width {
-                if bits & (1 << (width - 1 - ci)) == 0 {
+                if bits & (1u32 << (width - 1 - ci)) == 0 {
                     continue;
                 }
                 img.put_pixel(col * FONT_CELL + ci, row * FONT_CELL + ri as u32, image::Rgba([255, 255, 255, 255]));
@@ -1403,7 +1403,7 @@ fn create_font_texture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Text
     };
 
     for c in crate::engine::font::ORDER.chars() {
-        let rows: Vec<u16> = crate::engine::font::glyph(c).iter().map(|r| *r as u16).collect();
+        let rows: Vec<u32> = crate::engine::font::glyph(c).iter().map(|r| *r as u32).collect();
         draw(&mut img, slot, &rows, crate::engine::font::GLYPH_WIDTH as u32);
         slot += 1;
     }

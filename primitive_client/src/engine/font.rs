@@ -305,7 +305,7 @@ pub fn glyph(c: char) -> [u8; GLYPH_HEIGHT] {
 }
 
 /// 中文字形：每格 12x12，与 ORDER 的 6x9 分开一张图。
-pub const CJK_SIZE: usize = 16;
+pub const CJK_SIZE: usize = 18;
 /// 图集里每格 20 像素：字形 16，四边各留 2 的边距，免得描边和下伸
 /// 部分被格子切掉（切掉的字看起来像少了一截）。
 pub const CJK_CELL: usize = 24;
@@ -386,9 +386,9 @@ pub fn cjk_index(c: char) -> Option<usize> {
 }
 
 /// 一行 12 位的行位图，给某个汉字。
-static CJK_SHEET_DECODED: OnceLock<Vec<[u16; CJK_SIZE]>> = OnceLock::new();
+static CJK_SHEET_DECODED: OnceLock<Vec<[u32; CJK_SIZE]>> = OnceLock::new();
 
-fn cjk_sheet() -> &'static [[u16; CJK_SIZE]] {
+fn cjk_sheet() -> &'static [[u32; CJK_SIZE]] {
     CJK_SHEET_DECODED.get_or_init(|| {
         decode_cjk_sheet(EMBEDDED_CJK).unwrap_or_else(|e| {
             eprintln!("the CJK font compiled into this build will not decode ({e})");
@@ -397,7 +397,7 @@ fn cjk_sheet() -> &'static [[u16; CJK_SIZE]] {
     })
 }
 
-fn decode_cjk_sheet(bytes: &[u8]) -> anyhow::Result<Vec<[u16; CJK_SIZE]>> {
+fn decode_cjk_sheet(bytes: &[u8]) -> anyhow::Result<Vec<[u32; CJK_SIZE]>> {
     let image = image::load_from_memory(bytes)?.to_rgba8();
     let wanted = CJK_CHARS.chars().count();
     let rows = wanted.div_ceil(CJK_COLUMNS);
@@ -414,13 +414,13 @@ fn decode_cjk_sheet(bytes: &[u8]) -> anyhow::Result<Vec<[u16; CJK_SIZE]>> {
         .map(|index| {
             let origin_x = (index % CJK_COLUMNS) * CJK_CELL + CJK_PAD;
             let origin_y = (index / CJK_COLUMNS) * CJK_CELL + CJK_PAD;
-            let mut glyph = [0u16; CJK_SIZE];
+            let mut glyph = [0u32; CJK_SIZE];
             for (row, bits) in glyph.iter_mut().enumerate() {
                 for column in 0..CJK_SIZE {
                     let texel =
                         image.get_pixel((origin_x + column) as u32, (origin_y + row) as u32);
                     if texel.0[3] != 0 {
-                        *bits |= 1 << (CJK_SIZE - 1 - column);
+                        *bits |= 1u32 << (CJK_SIZE - 1 - column);
                     }
                 }
             }
@@ -430,11 +430,11 @@ fn decode_cjk_sheet(bytes: &[u8]) -> anyhow::Result<Vec<[u16; CJK_SIZE]>> {
 }
 
 /// 一个汉字的 12 行位图；不是汉字则返回全空。
-pub fn cjk_glyph(c: char) -> [u16; CJK_SIZE] {
+pub fn cjk_glyph(c: char) -> [u32; CJK_SIZE] {
     let Some(index) = cjk_index(c) else {
-        return [0u16; CJK_SIZE];
+        return [0u32; CJK_SIZE];
     };
-    cjk_sheet().get(index).copied().unwrap_or([0u16; CJK_SIZE])
+    cjk_sheet().get(index).copied().unwrap_or([0u32; CJK_SIZE])
 }
 
 /// Width in pixels of a rendered string.
