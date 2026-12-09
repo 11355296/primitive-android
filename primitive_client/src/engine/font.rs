@@ -308,9 +308,9 @@ pub fn glyph(c: char) -> [u8; GLYPH_HEIGHT] {
 pub const CJK_SIZE: usize = 16;
 /// 图集里每格 20 像素：字形 16，四边各留 2 的边距，免得描边和下伸
 /// 部分被格子切掉（切掉的字看起来像少了一截）。
-pub const CJK_CELL: usize = 20;
+pub const CJK_CELL: usize = 24;
 /// 字形在格子里离左上角多远。
-pub const CJK_PAD: usize = 2;
+pub const CJK_PAD: usize = 4;
 pub const CJK_COLUMNS: usize = 16;
 const EMBEDDED_CJK: &[u8] = crate::embedded::CJK_FONT_SHEET;
 
