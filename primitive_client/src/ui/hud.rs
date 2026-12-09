@@ -1888,7 +1888,7 @@ pub fn touch_controls(
 
     // 视角切换按钮：右上角，和 `frame::events` 的点击检测同一位置。
     {
-        let aspect = size.0.max(1.0) / size.1.max(1.0);
+        let aspect = size.0.max(1) as f32 / size.1.max(1) as f32;
         let rect = crate::ui::widgets::Rect::centred(aspect - 0.22, 0.88, 0.30, 0.18);
         let _ = painter.nine(rect, crate::ui::widgets::Piece::Button, CONTROL_FACE, None);
         painter.hairline_frame(rect, 0.01, EDGE_DARK, EDGE_IDLE);

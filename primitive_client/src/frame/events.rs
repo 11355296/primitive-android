@@ -350,7 +350,7 @@ pub fn touch_to_event(
             let (bx, by) = (aspect - 0.22, 0.88);
             if (point.0 - bx).abs() < 0.17 && (point.1 - by).abs() < 0.11 {
                 return Some(platform::Event::Keyboard {
-                    key: Some(winit::keyboard::KeyCode::KeyV),
+                    key: Some(platform::Key::KeyV),
                     text: None,
                     pressed: true,
                     repeat: false,
