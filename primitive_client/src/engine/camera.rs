@@ -59,7 +59,9 @@ impl Camera {
             z_far: 1000.0,
             shake: Vec3::ZERO,
             shake_angles: Vec3::ZERO,
-            third_person: false,
+            // 手机没有键盘，V 键切不了：默认就用第三人称，进来就看
+            // 得到自己的角色模型。桌面端仍可用 V 来回切。
+            third_person: true,
         }
     }
 
