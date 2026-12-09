@@ -352,6 +352,15 @@ pub const CJK_CHARS: &str = concat!(
 );
 
 
+/// 一个字符在字体大图上的槽位：ASCII 在前，汉字接着排。
+pub fn glyph_slot(c: char) -> usize {
+    if is_cjk(c) {
+        ORDER.chars().count() + cjk_index(c).unwrap_or(0)
+    } else {
+        ORDER.chars().position(|g| g == c).unwrap_or(0)
+    }
+}
+
 /// 一个字符占几个像素：英文 6x9，汉字 12x12。
 pub fn glyph_size(c: char) -> (usize, usize) {
     if is_cjk(c) {
