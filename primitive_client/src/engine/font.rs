@@ -305,7 +305,7 @@ pub fn glyph(c: char) -> [u8; GLYPH_HEIGHT] {
 }
 
 /// 中文字形：每格 12x12，与 ORDER 的 6x9 分开一张图。
-pub const CJK_SIZE: usize = 12;
+pub const CJK_SIZE: usize = 16;
 pub const CJK_COLUMNS: usize = 16;
 const EMBEDDED_CJK: &[u8] = crate::embedded::CJK_FONT_SHEET;
 

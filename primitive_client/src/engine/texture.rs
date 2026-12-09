@@ -1367,9 +1367,9 @@ fn glyph_sheet(glyphs: &[char], resolution: u32) -> RgbaImage {
 }
 
 /// 字体独立纹理的边长：1024 = 64 格 x 64 格，每格 16x16。
-pub const FONT_SHEET_SIZE: u32 = 1024;
+pub const FONT_SHEET_SIZE: u32 = 2048;
 /// 字体图集里每格 16 像素。
-pub const FONT_CELL: u32 = 16;
+pub const FONT_CELL: u32 = 20;
 /// 顶点的层号用这个值表示"采样字体大图，不是方块数组"。
 pub const FONT_LAYER: u32 = 0xFFFFFFFE;
 
