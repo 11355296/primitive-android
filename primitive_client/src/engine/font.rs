@@ -305,10 +305,10 @@ pub fn glyph(c: char) -> [u8; GLYPH_HEIGHT] {
 }
 
 /// 中文字形：每格 12x12，与 ORDER 的 6x9 分开一张图。
-pub const CJK_SIZE: usize = 12;
+pub const CJK_SIZE: usize = 19;
 /// 图集里每格 20 像素：字形 16，四边各留 2 的边距，免得描边和下伸
 /// 部分被格子切掉（切掉的字看起来像少了一截）。
-pub const CJK_CELL: usize = 12;
+pub const CJK_CELL: usize = 24;
 /// 字形在格子里离左上角多远。
 pub const CJK_PAD: usize = 0;
 pub const CJK_COLUMNS: usize = 16;
