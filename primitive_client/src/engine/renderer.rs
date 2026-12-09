@@ -1005,6 +1005,29 @@ impl PassPipelines {
             multiview: None,
         });
 
+        // 字体是它的自己的绑定（group 2），不占方块数组的层。
+        let font_bind_group_layout =
+            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                label: Some("font bind group layout"),
+                entries: &[
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 0,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D2,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 1,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                        count: None,
+                    },
+                ],
+            });
         let hotbar_shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("hotbar shader"),
             source: wgpu::ShaderSource::Wgsl(atlas.specialise(include_str!("hotbar.wgsl").into())),
@@ -2333,29 +2356,6 @@ impl GraphicsState {
             entries: &textures.bind_entries(&textures.ui_sampler),
         });
 
-        // 字体是它的自己的绑定（group 2），不占方块数组的层。
-        let font_bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("font bind group layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
-                    },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                ],
-            });
         let font_bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("font bind group"),
             layout: &font_bind_group_layout,
