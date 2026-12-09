@@ -351,7 +351,7 @@ pub fn touch_to_event(
             if (point.0 - bx).abs() < 0.17 && (point.1 - by).abs() < 0.11 {
                 return Some(platform::Event::Keyboard {
                     key: Some(platform::Key::KeyV),
-                    text: None,
+                    text: platform::Text::default(),
                     pressed: true,
                     repeat: false,
                 });
