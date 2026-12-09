@@ -623,6 +623,9 @@ pub struct Player {
     pub velocity: Vec3,
     pub grounded: bool,
     pub move_speed: f32,
+    /// 角色模型该朝哪边（弧度）：跟着移动方向走，站着不动就保持
+    /// 上一次——像我的世界，转视角时人物不会跟着转，能绕着看。
+    pub last_yaw: f32,
     /// How far up the player the water comes, in blocks, capped at their
     /// own height.
     ///
@@ -777,6 +780,7 @@ impl Player {
             velocity: Vec3::ZERO,
             grounded: false,
             move_speed: move_speed.clamp(0.5, 20.0),
+            last_yaw: 0.0,
             submersion: 0.0,
             in_water: false,
             swimming: false,

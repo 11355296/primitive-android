@@ -3292,8 +3292,12 @@ fn run(
                     // `player_model`，皮肤来自 `player.png`，跟别人看到的
                     // 一模一样——只是换了眼睛的位置。第一人称时这里为
                     // None，因为那时的相机就在自己的脑袋里。
+                    // 移动时模型朝速度方向；站着不动保持上次朝向。
+                    if player.horizontal_speed() > 0.05 {
+                        player.last_yaw = player.velocity.x.atan2(player.velocity.z);
+                    }
                     let own_pose = crate::logic::player_model::Pose {
-                        yaw: camera.yaw,
+                        yaw: player.last_yaw,
                         pitch: camera.pitch,
                         speed: player.horizontal_speed(),
                         airborne: !player.grounded,
