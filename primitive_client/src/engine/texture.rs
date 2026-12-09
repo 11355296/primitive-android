@@ -1413,10 +1413,6 @@ fn create_font_texture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Text
         slot += 1;
     }
 
-    // 字体大图垂直翻转：让它的 V 方向与方块纹理一致（方块纹理的
-    // quad 顶部取 v 较大的那一头），否则字会上下颠倒。
-    let img = image::imageops::flip_vertical(&img);
-
     let texture = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("font texture"),
         size: wgpu::Extent3d { width: size, height: size, depth_or_array_layers: 1 },

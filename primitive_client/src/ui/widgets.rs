@@ -3003,13 +3003,14 @@ impl Painter {
                 let (layer, u0, v0) = self.font.place(c);
                 let (u1, v1) = (u0 + umax, v0 + vmax);
                 let rect = Rect::new(x, top - h, x + w, top);
+                // 字体大图的行 0 在顶部，v=0 也在顶部：矩形的上方取 v0。
                 for (position, uv) in [
-                    ([rect.x0, rect.y0], [u0, v1]),
-                    ([rect.x1, rect.y0], [u1, v1]),
-                    ([rect.x1, rect.y1], [u1, v0]),
-                    ([rect.x0, rect.y0], [u0, v1]),
-                    ([rect.x1, rect.y1], [u1, v0]),
-                    ([rect.x0, rect.y1], [u0, v0]),
+                    ([rect.x0, rect.y0], [u0, v0]),
+                    ([rect.x1, rect.y0], [u1, v0]),
+                    ([rect.x1, rect.y1], [u1, v1]),
+                    ([rect.x0, rect.y0], [u0, v0]),
+                    ([rect.x1, rect.y1], [u1, v1]),
+                    ([rect.x0, rect.y1], [u0, v1]),
                 ] {
                     self.vertices.push(HotbarVertex {
                         position,
@@ -3029,11 +3030,14 @@ impl Painter {
 
     /// Text vertically centred inside `rect`, at its horizontal centre.
     pub fn label_in(&mut self, rect: Rect, text: &str, scale: f32, colour: [f32; 4]) {
-        // Centred on the cap height rather than the whole cell: two of
-        // the nine rows are descender space that is empty for most
-        // characters, and counting them sits every label visibly low.
-        let cap = PIXEL * scale * CAP_HEIGHT as f32;
-        let top = rect.centre_y() + cap / 2.0;
+        // 居中按这段字里最高的字形来算：英文 9 行、汉字 12 行。用英文
+        // 的 7 行基线高去居中汉字，字会整体沉到框的下半部分。
+        let tallest = text
+            .chars()
+            .map(|c| crate::engine::font::glyph_size(c).1)
+            .max()
+            .unwrap_or(GLYPH_HEIGHT);
+        let top = rect.centre_y() + (PIXEL * scale * tallest as f32) / 2.0;
         self.text_centred(text, rect.centre_x(), top, scale, colour);
     }
 
@@ -3057,8 +3061,12 @@ impl Painter {
         dark: [f32; 4],
         light: [f32; 4],
     ) {
-        let cap = PIXEL * scale * CAP_HEIGHT as f32;
-        let top = rect.centre_y() + cap / 2.0;
+        let tallest = text
+            .chars()
+            .map(|c| crate::engine::font::glyph_size(c).1)
+            .max()
+            .unwrap_or(GLYPH_HEIGHT);
+        let top = rect.centre_y() + (PIXEL * scale * tallest as f32) / 2.0;
         let shadow = PIXEL * scale;
         self.text_centred(text, rect.centre_x() + shadow, top - shadow, scale, dark);
         self.text_centred(text, rect.centre_x(), top, scale, light);
